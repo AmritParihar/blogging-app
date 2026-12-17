@@ -19,4 +19,10 @@ function generateOTP() {
   });
 }
 
+// Say at startup if Gmail refuses the login, instead of failing on the first OTP
+transporter.verify().then(
+  () => console.log("<<==-- Gmail login successful --==>>"),
+  (error) => console.error("<<==-- Gmail login failed: check G_FROM and G_PASS in .env --==>>", error.message)
+);
+
 module.exports = { transporter, generateOTP };

@@ -36,6 +36,7 @@
   
     <div class="bg-gray-800 p-4 rounded-lg shadow-lg w-full max-w-sm mt-6 md:mt-20">
         <h2 class="text-2xl font-bold text-center text-yellow-400 mb-4">ENTER OTP</h2>
+        <p class="text-center text-sm mb-4">We sent a 6-digit OTP to<br><strong id="sentTo" class="break-all"></strong></p>
         <div id="errorMessage" class="text-center text-red-500 mb-4 hidden"></div>
         <form id="otpForm" class="space-y-4">
             <div class="flex items-center bg-gray-700 p-2 rounded-lg">
@@ -47,6 +48,9 @@
             </button>
             <div id="loadingMessage" class="text-center text-yellow-400 hidden">Submitting...</div>
         </form>
+        <p class="text-center text-sm mt-4 text-gray-400">No email? Check your spam folder.</p>
+        <button type="button" id="resendBtn" class="block mx-auto mt-2 text-yellow-400 text-sm disabled:text-gray-500" disabled>Resend OTP</button>
+        <p class="text-center text-sm mt-2"><a href="./FindAccForForgotPass.html" class="text-yellow-400">Use a different email</a></p>
     </div>
 
     <footer class="text-center mt-8 text-sm">
@@ -68,6 +72,42 @@
                 window.location.href = './FindAccForForgotPass.html';
                 return;
             }
+
+            document.getElementById('sentTo').textContent = email;
+
+            // Resend, at most once every 30 seconds
+            const resendBtn = document.getElementById('resendBtn');
+            function startCountdown() {
+                let seconds = 30;
+                resendBtn.disabled = true;
+                resendBtn.textContent = `Resend OTP in ${seconds}s`;
+                const timer = setInterval(() => {
+                    seconds -= 1;
+                    resendBtn.textContent = seconds ? `Resend OTP in ${seconds}s` : 'Resend OTP';
+                    if (!seconds) {
+                        clearInterval(timer);
+                        resendBtn.disabled = false;
+                    }
+                }, 1000);
+            }
+            startCountdown();
+
+            resendBtn.addEventListener('click', async () => {
+                resendBtn.disabled = true;
+                resendBtn.textContent = 'Sending...';
+                try {
+                    const response = await fetch('/findAcountForForgotPass', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email }),
+                    });
+                    const result = await response.json();
+                    alert(response.ok ? 'A new OTP has been sent.' : result.error);
+                } catch (error) {
+                    alert('Network error. Please try again later.');
+                }
+                startCountdown();
+            });
 
             form.addEventListener('submit', async (event) => {
                 event.preventDefault();

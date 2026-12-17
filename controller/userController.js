@@ -477,7 +477,18 @@ const FindAccForForgotPass = async (req, res) => {
 
     // If user not found, return error
     if (!user) {
-      return res.status(404).json({ error: "Blogger not found" });
+      return res.status(404).json({ error: "No account found with this email" });
+    }
+
+    // One OTP email per 30 seconds
+    const recent = await OTP.exists({
+      userId: user.id,
+      createdAt: { $gt: new Date(Date.now() - 30 * 1000) },
+    });
+    if (recent) {
+      return res.status(429).json({
+        error: "An OTP was just sent. Please wait 30 seconds before asking for another.",
+      });
     }
 
     // Generate OTP
@@ -513,12 +524,21 @@ const FindAccForForgotPass = async (req, res) => {
 `;
 
     // Send the email
-    await transporter.sendMail({
-      from: process.env.G_FROM,
-      to: email,
-      subject: "Password Reset OTP - Blogging Platform",
-      html: htmlTemplate,
-    });
+    try {
+      await transporter.sendMail({
+        from: process.env.G_FROM,
+        to: email,
+        subject: "Password Reset OTP - Blogging Platform",
+        text: `Your OTP is ${otp}. It is valid for 15 minutes.`,
+        html: htmlTemplate,
+      });
+    } catch (error) {
+      console.error("OTP email failed:", error.message);
+      await OTP.deleteMany({ userId: user.id }); // allow trying again at once
+      return res
+        .status(502)
+        .json({ error: "The OTP email could not be sent. Please try again." });
+    }
 
     // Return success response
     return res
