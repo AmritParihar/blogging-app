@@ -7,9 +7,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
   </head>
   <body
-    class="bg-gray-900 text-white flex items-center justify-center min-h-screen"
+    class="bg-gray-900 text-white flex items-center justify-center min-h-screen px-4"
   >
-    <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96">
+    <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-sm">
       <h2 class="text-2xl font-bold mb-4 text-center">Edit Blogger</h2>
 
       <!-- Form for Editing Blogger -->
@@ -46,7 +46,7 @@
             id="status"
             class="w-full px-3 py-2 rounded bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="Select">Select</option>
+            <option value="" disabled selected>Select</option>
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
           </select>
@@ -93,7 +93,7 @@
 
           try {
             const response = await fetch(
-              `http://localhost:3000/Admin/editBlogger/${bloggerId}`,
+              `/Admin/editBlogger/${bloggerId}`,
               {
                 method: "POST",
                 headers: {
@@ -117,6 +117,24 @@
             alert("Failed to update blogger. Please try again.");
           }
         });
+
+      // Fill the form with the blogger's current details
+      async function fetchBlogger() {
+        try {
+          const response = await fetch("/Admin/ManageBlogger", {
+            headers: { Authorization: `Bearer ${authToken}` }
+          });
+          if (!response.ok) throw new Error("Failed to load blogger");
+          const blogger = (await response.json()).find((b) => String(b.id) === bloggerId);
+          if (!blogger) throw new Error("Blogger not found");
+          document.getElementById("name").value = blogger.name;
+          document.getElementById("email").value = blogger.email;
+          document.getElementById("status").value = blogger.status;
+        } catch (error) {
+          console.error("Error loading blogger:", error);
+          alert("Could not load blogger details.");
+        }
+      }
 
       fetchBlogger();
     </script>

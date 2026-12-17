@@ -10,9 +10,9 @@
 </head>
 <body class="bg-gray-100 font-sans">
     <!-- Navbar -->
-    <nav class="bg-black bg-opacity-80 text-white py-4 px-6 flex justify-between items-center fixed w-full top-0 z-50 shadow-lg transition duration-300 ease-in-out hover:bg-opacity-90">
-        <h1 class="text-3xl font-bold flex items-center"><i class="fas fa-pen-nib mr-2"></i>Blogger's Paradise</h1>
-        <ul class="flex space-x-6 text-lg">
+    <nav class="bg-black bg-opacity-80 text-white py-4 px-4 xl:px-6 flex justify-between items-center fixed w-full top-0 z-50 shadow-lg transition duration-300 ease-in-out hover:bg-opacity-90">
+        <h1 class="text-xl sm:text-2xl xl:text-3xl font-bold flex items-center whitespace-nowrap"><i class="fas fa-pen-nib mr-2"></i>Blogger's Paradise</h1>
+        <ul id="navMenu" class="hidden absolute top-full left-0 w-full bg-black px-6 py-4 space-y-4 text-lg lg:flex lg:static lg:w-auto lg:bg-transparent lg:p-0 lg:space-y-0 lg:space-x-4 lg:text-base xl:space-x-6 xl:text-lg">
           <li><a href="./BloggerHome.html" class="hover:text-orange-500 transition"><i class="fas fa-home mr-1"></i>Home</a></li>
           <li><a href="./BloggerCreatePost.html" class="hover:text-orange-500 transition"><i class="fas fa-edit mr-1"></i>Create Post</a></li>
           <li><a href="./BloggerMyPost.html" class="hover:text-orange-500 transition"><i class="fas fa-file-alt mr-1"></i>My Posts</a></li>
@@ -20,16 +20,12 @@
           <li><a href="./BloggerContact.html" class="hover:text-orange-500 transition"><i class="fas fa-envelope mr-1"></i>Contact</a></li>
           <li><a href="./ExploreAllPost.html" class="hover:text-orange-500 transition"><i class="fas fa-globe mr-1"></i>Explore</a></li>
         </ul>
-        <div class="relative flex items-center space-x-6">
-            <!-- Bell Icon for Notifications -->
-            <i class="fas fa-bell text-2xl cursor-pointer relative" onclick="toggleNotificationPopup()">
-                <!-- Notification Count Badge -->
-                <span id="notificationCount" class="absolute top-0 right-0 text-xs bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center">5</span>
-            </i>
+        <div class="relative flex items-center space-x-5">
             
+            <button type="button" class="lg:hidden text-2xl" aria-label="Menu" aria-controls="navMenu" aria-expanded="false" onclick="this.setAttribute('aria-expanded', !document.getElementById('navMenu').classList.toggle('hidden'))"><i class="fas fa-bars"></i></button>
             <!-- Profile Icon and Popup -->
             <i class="fas fa-user text-2xl cursor-pointer" onclick="toggleProfilePopup()"></i>
-            <div id="profilePopup" class="hidden absolute bg-white shadow-md p-4 rounded w-40 right-0 mt-60">
+            <div id="profilePopup" class="hidden absolute bg-white shadow-md p-4 rounded w-40 right-0 top-full mt-4">
                 <a href="./BloggerProfile.html" class="block py-2 text-gray-800 hover:bg-orange-500 hover:text-white"><i class="fas fa-user-circle mr-2"></i>View Profile</a>
                 <a href="./BloggerSetting.html" class="block py-2 text-gray-800 hover:bg-orange-500 hover:text-white"><i class="fas fa-cog mr-2"></i>Settings</a>
                 <a href="./Bloggerlogout.html" class="block py-2 text-gray-800 hover:bg-orange-500 hover:text-white"><i class="fas fa-sign-out-alt mr-2"></i>Logout</a>
@@ -38,7 +34,7 @@
     </nav>
     <!-- My Posts Section -->
     <section class="container mx-auto pt-24 p-6">
-        <h2 class="text-4xl font-bold text-gray-800 mb-6 text-center">My Posts</h2>
+        <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-6 text-center">My Posts</h2>
         <div id="postContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
 
         <!-- Pagination Controls -->
@@ -51,9 +47,9 @@
 
     <!-- Modal for Full Post Content -->
     <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white p-6 rounded-lg shadow-lg w-11/12 md:w-3/4 lg:w-1/2">
+        <div class="bg-white p-6 rounded-lg shadow-lg w-11/12 md:w-3/4 lg:w-1/2 max-h-[90vh] overflow-y-auto break-words">
             <h3 id="modalTitle" class="text-3xl font-bold text-gray-800 mb-4"></h3>
-            <img id="modalImage" src="" alt="Post Image" class="w-full h-80 object-cover rounded-lg mb-4">
+            <img id="modalImage" src="" alt="Post Image" class="w-full h-48 md:h-80 object-cover rounded-lg mb-4">
             <p id="modalContent" class="text-gray-600"></p>
             <button onclick="closeModal()" class="mt-4 bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600">Close</button>
         </div>
@@ -69,6 +65,16 @@
     </footer>
     <script>
         let currentPage = 1;
+        let currentPosts = [];
+
+        function toggleProfilePopup() {
+            document.getElementById('profilePopup').classList.toggle('hidden');
+        }
+
+        // Make user-supplied text safe to place inside HTML
+        const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+        ));
 
         function getCookie(name) {
             const value = `; ${document.cookie}`;
@@ -85,7 +91,7 @@
             }
 
             try {
-                const response = await fetch(`http://localhost:3000/Blogger/getAllPost?page=${page}&limit=3`, {
+                const response = await fetch(`/Blogger/getAllPost?page=${page}&limit=3`, {
                     method: 'GET',
                     headers: {
                         'Authorization': `Bearer ${authToken}`,
@@ -97,6 +103,7 @@
 
                 if (data.success) {
                     const posts = data.data;
+                    currentPosts = posts;
                     const pagination = data.pagination;
 
                     const postContainer = document.getElementById('postContainer');
@@ -113,17 +120,17 @@
                         });
 
                         const postElement = `
-                            <div class="bg-white p-4 rounded-lg shadow-lg hover:scale-105 transition relative">
-                                <img src="${post.image || 'default-image.jpg'}" alt="Post Image" class="w-full h-80 object-cover rounded-lg mb-4">
-                                <h3 class="text-2xl font-semibold text-gray-800">${post.post_title}</h3>
+                            <div class="bg-white p-4 rounded-lg shadow-lg hover:scale-105 transition relative min-w-0 break-words">
+                                <img src="${escapeHtml(post.image || '/Image/default.png')}" alt="Post Image" class="w-full h-56 lg:h-80 object-cover rounded-lg mb-4">
+                                <h3 class="text-2xl font-semibold text-gray-800">${escapeHtml(post.post_title)}</h3>
                                 <p class="text-gray-500 text-sm">Created on: ${createdDate}</p>
-                                <p class="text-gray-600 mb-4 short-content">${shortContent}</p>
+                                <p class="text-gray-600 mb-4 short-content">${escapeHtml(shortContent)}</p>
                                 <div class="flex justify-between items-center">
-                                    <a href="#" class="text-orange-500 hover:underline read-more" onclick="event.preventDefault(); openModal('${post.post_title}', '${post.image}', \`${post.post_content}\`);">Read More</a>
+                                    <a href="#" class="text-orange-500 hover:underline read-more" onclick="event.preventDefault(); openPost('${post.id}');">Read More</a>
                                     
                                     <!-- Edit Icon -->
-                                    <i class="fas fa-edit text-gray-600 hover:text-orange-500 cursor-pointer absolute top-4 right-4 text-xl" 
-                                       onclick="redirectToEditPost('${post.id}')"></i>
+                                    <button type="button" aria-label="Edit post" class="absolute top-6 right-6 bg-white text-gray-700 hover:text-orange-500 rounded-full shadow w-10 h-10 text-lg"
+                                       onclick="redirectToEditPost('${post.id}')"><i class="fas fa-edit"></i></button>
                                 </div>
                             </div>
                         `;
@@ -142,6 +149,11 @@
         function changePage(direction) {
             currentPage += direction;
             fetchPosts(currentPage);
+        }
+
+        function openPost(postId) {
+            const post = currentPosts.find((p) => p.id === postId);
+            if (post) openModal(post.post_title, post.image, post.post_content);
         }
 
         // Open Modal Function

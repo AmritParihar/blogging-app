@@ -1,48 +1,24 @@
-const { DataTypes } = require("sequelize");
-const DBConnection = require('../DatabaseConn');
-const User = require("./UserModel");
+const mongoose = require("../DatabaseConn");
 
-const bloggerCreatePost = DBConnection.define(
-  "bloggercreatepost",
+const postSchema = new mongoose.Schema(
   {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-    },
     userId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      references: { model: User, key: "id" },
-      onUpdate: "CASCADE",
-      onDelete: "CASCADE",
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+      required: true,
+      index: true,
     },
-    post_title: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    post_content: {
-      type: DataTypes.TEXT,
-      allowNull: false,
-    },
-    image: {
-      type: DataTypes.STRING,
-      allowNull: true,
-    },
+    post_title: { type: String, required: true },
+    post_content: { type: String, required: true },
+    image: { type: String, default: null },
     visibility: {
-      type: DataTypes.ENUM("public", "private"),
-      allowNull: false,
-      defaultValue: "public",
+      type: String,
+      enum: ["public", "private"],
+      required: true,
+      default: "public",
     },
   },
-  {
-    timestamps: true,
-    tableName: "bloggercreatepost",
-  }
+  { timestamps: true, collection: "bloggercreatepost" }
 );
 
-// Associations
-bloggerCreatePost.belongsTo(User, { foreignKey: "userId", as: "user" });
-User.hasMany(bloggerCreatePost, { foreignKey: "userId", as: "posts" });
-
-module.exports = bloggerCreatePost;
+module.exports = mongoose.model("bloggercreatepost", postSchema);

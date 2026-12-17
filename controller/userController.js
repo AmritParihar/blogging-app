@@ -3,14 +3,18 @@ const User = require("../DB connection/Models/UserModel");
 const UserDetails = require("../DB connection/Models/userDetails");
 const OTP = require("../DB connection/Models/otpModel");
 const bcrypt = require("bcrypt");
+const { HOME_PAGES } = require("../Authentication/Auth");
 const State = require("../DB connection/Models/state");
 const City = require("../DB connection/Models/city");
 const jwt = require("jsonwebtoken");
-const Role = require("../DB connection/Models/Role");
 const { PDFDocument, rgb, StandardFonts } = require("pdf-lib");
 
-const path = require("path");
-const fs = require("fs");
+// Make user-supplied text safe inside email HTML
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// The built-in PDF font has only basic Latin letters; others would throw an error
+const pdfText = (value) => String(value ?? "").replace(/[^\x20-\x7E]/g, "?");
 
 // Function to generate Terms and Conditions PDF
 async function generateTermsAndConditionsPDF(user) {
@@ -45,7 +49,7 @@ async function generateTermsAndConditionsPDF(user) {
     yPos -= 50;
 
     // User information section
-    page.drawText(`Name: ${user.firstName} ${user.lastName}`, {
+    page.drawText(pdfText(`Name: ${user.firstName} ${user.lastName}`), {
       x: 50,
       y: yPos,
       size: 14,
@@ -53,7 +57,7 @@ async function generateTermsAndConditionsPDF(user) {
       font: helveticaFont,
     });
     yPos -= 20; // Adjust space
-    page.drawText(`Email: ${user.email}`, {
+    page.drawText(pdfText(`Email: ${user.email}`), {
       x: 50,
       y: yPos,
       size: 14,
@@ -171,33 +175,26 @@ async function generateTermsAndConditionsPDF(user) {
     // Save the PDF document to a buffer
     const pdfBytes = await pdfDoc.save();
 
-    // Define the directory and file path
-    const directoryPath = path.join("../PDF");
-    const filePath = path.join(directoryPath, "terms-and-conditions.pdf");
-
-    // Check if the directory exists; if not, create it
-    if (!fs.existsSync(directoryPath)) {
-      fs.mkdirSync(directoryPath, { recursive: true });
-    }
-
-    // Save the PDF buffer to a file
-    fs.writeFileSync(filePath, pdfBytes);
-
-    return filePath;
+    return Buffer.from(pdfBytes);
   } catch (error) {
     console.error("Error generating PDF:", error);
     throw error;
   }
 }
 
+// Emails are stored in lower case. Returns "" unless the value is text, so a
+// request cannot pass a MongoDB operator such as { "$ne": null } into a query.
+const cleanEmail = (value) =>
+  typeof value === "string" ? value.trim().toLowerCase() : "";
+
 // Register Blogger function
 const RegisterBlogger = async (req, res) => {
+  const email = cleanEmail(req.body.email);
   const {
-    email,
     firstName,
     lastName,
-    city,
-    state,
+    stateCode,
+    cityCode,
     zipCode,
     contact,
     termsAccepted,
@@ -211,25 +208,42 @@ const RegisterBlogger = async (req, res) => {
       });
   }
 
+  if (!email) {
+    return res.status(400).json({ error: "Email is required" });
+  }
+  // Check before saving anything, so a bad form cannot leave a half-made account
+  const fields = [firstName, lastName, stateCode, cityCode, zipCode, contact];
+  if (!fields.every((value) => typeof value === "string" && value.trim())) {
+    return res.status(400).json({ error: "Please fill in all fields" });
+  }
+
   try {
-    let existingUser = await User.findOne({ where: { email } });
+    let existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(409).json({ error: "Email already exists" });
+      return res.status(409).json({
+        error: existingUser.password
+          ? "Email already exists"
+          : "This email has not finished sign-up. Use Forgot Password to get a new OTP.",
+      });
     }
 
-    const role = await Role.findOne({ where: { id: 2 } });
-    if (!role) {
-      return res.status(500).json({ error: "Default role not found" });
+    // Look up the codes, and make sure the city belongs to the state
+    const state = await State.findOne({ code: stateCode });
+    const city = state && (await City.findOne({ code: cityCode, stateId: state._id }));
+    if (!city) {
+      return res.status(400).json({ error: "Please select a valid state and city" });
     }
 
     // Create a new user and user details
-    const newUser = await User.create({ email, roleId: role.id });
+    const newUser = await User.create({ email }) /* role defaults to Blogger */;
     await UserDetails.create({
       userId: newUser.id,
       firstName,
       lastName,
-      city,
-      state,
+      city: city.city,
+      state: state.state,
+      cityCode: city.code,
+      stateCode: state.code,
       zipCode,
       contact,
     });
@@ -247,7 +261,7 @@ const RegisterBlogger = async (req, res) => {
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px; background-color: #f9f9f9;">
       <h2 style="color: #4CAF50; text-align: center;">Welcome to Blogging Platform!</h2>
       <hr style="border-top: 1px solid #ddd;">
-      <p>Dear <strong>${firstName} ${lastName}</strong>,</p>
+      <p>Dear <strong>${escapeHtml(firstName)} ${escapeHtml(lastName)}</strong>,</p>
       <p>Thank you for registering with us! We are thrilled to have you on board. To complete your registration, please use the following OTP (One-Time Password):</p>
       <div style="text-align: center; margin: 20px 0;">
         <span style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; font-size: 24px; border-radius: 5px; letter-spacing: 2px;">${otp}</span>
@@ -262,14 +276,14 @@ const RegisterBlogger = async (req, res) => {
 
     // Send OTP email
     await transporter.sendMail({
-      from: process.env.GMAIL_USER,
+      from: process.env.G_FROM,
       to: email,
       subject: "Complete Your Registration with OTP",
       html: otpEmailTemplate,
     });
 
     // Generate the Terms and Conditions PDF
-    const pdfPath = await generateTermsAndConditionsPDF({
+    const pdfBuffer = await generateTermsAndConditionsPDF({
       firstName,
       lastName,
       email,
@@ -280,7 +294,7 @@ const RegisterBlogger = async (req, res) => {
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px; background-color: #f9f9f9;">
     <h2 style="color: #4CAF50; text-align: center;">Terms and Conditions - Blogging Platform</h2>
     <hr style="border-top: 1px solid #ddd;">
-    <p>Dear <strong>${firstName} ${lastName}</strong>,</p>
+    <p>Dear <strong>${escapeHtml(firstName)} ${escapeHtml(lastName)}</strong>,</p>
     <p>Thank you for registering with Blogging Platform. Attached to this email, you will find the Terms and Conditions for using our services. Please review them carefully.</p>
     <p>If you have any questions or concerns, feel free to reach out to our support team at any time.</p>
     <p style="color: #888;">We appreciate your trust in our platform, and we are excited to have you as a part of our community.</p>
@@ -291,14 +305,14 @@ const RegisterBlogger = async (req, res) => {
     `;
 
     await transporter.sendMail({
-      from: process.env.GMAIL_USER,
+      from: process.env.G_FROM,
       to: email,
       subject: "Terms and Conditions for Blogging Platform",
       html: tcHtmlTemplate,
       attachments: [
         {
           filename: "Terms_and_Conditions.pdf",
-          path: pdfPath,
+          content: pdfBuffer,
         },
       ],
     });
@@ -313,64 +327,93 @@ const RegisterBlogger = async (req, res) => {
   }
 };
 
-// Get States -==-=->>>>
+// Get all states, A to Z
 
 const getStates = async (req, res) => {
   try {
-    const states = await State.findAll({ attributes: ["id", "state", "code"] });
+    const states = await State.find().select("state code").sort("state");
     res.status(200).json(states);
   } catch (error) {
+    console.error("Error fetching states:", error);
     res.status(500).json({ error: "Failed to fetch states" });
   }
 };
 
-// Get Cities by State -==-=->>>
+// Get the cities of one state by its code, e.g. /cities/GJ
 
 const getCitiesByState = async (req, res) => {
-  const { stateId } = req.params;
-  console.log("req.patams-=-==>>", req.params);
   try {
-    console.log("stateID==-=-=->>>>", stateId);
-    const cities = await City.findAll({
-      where: { stateId },
-      attributes: ["id", "city", "code"],
-    });
-    console.log("cities -==-=->>>", cities);
+    const state = await State.findOne({ code: req.params.stateCode.toUpperCase() });
+    if (!state) {
+      return res.status(404).json({ error: "State not found" });
+    }
+    const cities = await City.find({ stateId: state._id }).select("city code").sort("city");
     res.status(200).json(cities);
   } catch (error) {
-    console.log("error to getting a citry =-=-=-=-=->>>>", error);
+    console.error("Error fetching cities:", error);
     res.status(500).json({ error: "Failed to fetch cities" });
   }
 };
 
 // OTP verification
+// Wrong guesses are counted per user, and requesting a new OTP does not reset the count.
+// Held in memory, so it assumes a single server process.
+const MAX_OTP_ATTEMPTS = 5;
+const OTP_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const otpAttempts = new Map();
+
 const VerifyOTP = async (req, res) => {
+  const email = cleanEmail(req.body.email);
   const { otp } = req.body;
 
-  try {
-    const otpRecord = await OTP.findOne({ where: { otp } });
+  // Text only: an object here would be read as a MongoDB operator
+  if (!email || typeof otp !== "string") {
+    return res.status(400).json({ error: "Email and OTP are required" });
+  }
 
-    if (!otpRecord) {
+  try {
+    const user = await User.findOne({ email });
+    if (!user) {
       return res.status(400).json({ error: "Invalid OTP" });
     }
 
-    const currentTime = new Date();
-    const otpCreationTime = otpRecord.createdAt;
-    const expiryTime = new Date(otpCreationTime.getTime() + 30 * 60 * 1000); // OTP valid for 30 minutes
+    // Count the attempt before checking it, so parallel requests cannot pass the limit
+    const now = Date.now();
+    let attempts = otpAttempts.get(user.id);
+    if (!attempts || now > attempts.resetAt) {
+      attempts = { count: 0, resetAt: now + OTP_ATTEMPT_WINDOW_MS };
+      otpAttempts.set(user.id, attempts);
+    }
+    if (attempts.count >= MAX_OTP_ATTEMPTS) {
+      return res
+        .status(429)
+        .json({ error: "Too many attempts. Please try again in 15 minutes." });
+    }
+    attempts.count += 1;
 
-    if (currentTime > expiryTime) {
+    const otpRecord = await OTP.findOne({
+      userId: user.id,
+      otp: otp.trim(),
+    }).sort({ _id: -1 });
+    if (!otpRecord) {
+      return res.status(400).json({ error: "Invalid OTP" });
+    }
+    if (new Date() > otpRecord.expiresAt) {
       return res.status(400).json({ error: "Expired OTP" });
     }
 
-    const user = await User.findByPk(otpRecord.userId);
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
-    }
+    otpAttempts.delete(user.id);
 
-    // OTP is valid, proceed to password reset
+    // Proof that the OTP was verified; setNewPassword requires it
+    const resetToken = jwt.sign(
+      { purpose: "password-reset", resetUserId: user.id, otpId: otpRecord.id },
+      process.env.SECRET_KEY,
+      { expiresIn: "15m" }
+    );
+
     return res.status(200).json({
       message: "OTP verified successfully.",
-      userId: user.id, // Include userId in the response
+      resetToken,
     });
   } catch (error) {
     console.error("Error verifying OTP:", error);
@@ -381,31 +424,41 @@ const VerifyOTP = async (req, res) => {
 // setNewPassword =-=->>>
 
 const setNewPassword = async (req, res) => {
-  const { userId, newPassword, confirmPassword } = req.body;
+  const { resetToken, newPassword, confirmPassword } = req.body;
 
+  if (typeof newPassword !== "string" || !newPassword) {
+    return res.status(400).json({ error: "Password is required." });
+  }
   if (newPassword !== confirmPassword) {
     return res.status(400).json({ error: "Passwords do not match." });
   }
 
+  let claims;
   try {
-    // Find OTP record by userId instead of otp field, as userId is more reliable
-    const otpRecord = await OTP.findOne({ where: { userId } });
+    claims = jwt.verify(resetToken, process.env.SECRET_KEY);
+  } catch (error) {
+    claims = null;
+  }
+  if (!claims || claims.purpose !== "password-reset") {
+    return res
+      .status(401)
+      .json({ error: "Please verify your OTP again before setting a password." });
+  }
 
-    if (!otpRecord) {
+  try {
+    const userId = claims.resetUserId;
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Deleting the OTP makes the reset token single use
+    const used = await OTP.deleteOne({ _id: claims.otpId, userId });
+    if (!used.deletedCount) {
       return res
         .status(400)
-        .json({ error: "Invalid request. No OTP record found for this user." });
+        .json({ error: "This OTP was already used. Please request a new one." });
     }
-//salt
-const saltRounds = 10;
-    // Hash the new password
-    const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
 
-    // Update the user's password
-    await User.update({ password: hashedPassword }, { where: { id: userId } });
-
-    // Optionally delete OTP records after password reset to prevent reuse
-    await OTP.destroy({ where: { userId } });
+    await User.updateOne({ _id: userId }, { password: hashedPassword });
+    await OTP.deleteMany({ userId });
 
     return res.status(200).json({ message: "Password updated successfully!" });
   } catch (error) {
@@ -416,12 +469,11 @@ const saltRounds = 10;
 
 //find Account for forgot password
 const FindAccForForgotPass = async (req, res) => {
-  const { email } = req.body;
+  const email = cleanEmail(req.body.email);
 
   try {
     // Find the user with the provided email
-    const user = await User.findOne({ where: { email } });
-    console.log("user=-=--=>>>",user)
+    const user = await User.findOne({ email });
 
     // If user not found, return error
     if (!user) {
@@ -430,6 +482,9 @@ const FindAccForForgotPass = async (req, res) => {
 
     // Generate OTP
     const otp = generateOTP();
+
+    // Replace any earlier OTPs for this user
+    await OTP.deleteMany({ userId: user.id });
 
     // Create OTP record in the database
     await OTP.create({
@@ -443,7 +498,7 @@ const FindAccForForgotPass = async (req, res) => {
   <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px; background-color: #f9f9f9;">
     <h2 style="color: #ff4d4d; text-align: center;">Password Reset Request</h2>
     <hr style="border-top: 1px solid #ddd;">
-    <p>Hello <strong>${user.email}</strong>,</p>
+    <p>Hello <strong>${escapeHtml(user.email)}</strong>,</p>
     <p>We received a request to reset the password for your account.</p>
     <p>Please use the following OTP (One-Time Password) to reset your password:</p>
     <div style="text-align: center; margin: 20px 0;">
@@ -479,15 +534,21 @@ const FindAccForForgotPass = async (req, res) => {
 
 // login
 const LoginBlogger = async (req, res) => {
-  const { email, password } = req.body;
+  const email = cleanEmail(req.body.email);
+  const { password } = req.body;
 
   try {
     // Find user by email
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ email });
 
     // Check if the user exists
     if (!user) {
       return res.status(404).json({ error: "User not found" });
+    }
+
+    // Accounts that never finished sign-up have no password yet
+    if (typeof password !== "string" || !user.password) {
+      return res.status(401).json({ error: "Invalid password" });
     }
 
     // Validate the password
@@ -496,24 +557,29 @@ const LoginBlogger = async (req, res) => {
       return res.status(401).json({ error: "Invalid password" });
     }
 
+    if (user.status === "Inactive") {
+      return res.status(403).json({ error: "Your account is inactive" });
+    }
+
     // Generate JWT token based on the user role
     let token;
     if (user.role_id === 2) {
       // Blogger role
       token = jwt.sign(
         { userId: user.id, role: "Blogger" },
-        process.env.BLOGGER_SECRET_KEY
+        process.env.BLOGGER_SECRET_KEY,
+        { expiresIn: "1d" }
       );
     } else if (user.role_id === 1) {
       // Admin role
       token = jwt.sign(
         { userId: user.id, role: "Admin" },
-        process.env.ADMIN_SECRET_KEY
+        process.env.ADMIN_SECRET_KEY,
+        { expiresIn: "1d" }
       );
     } else {
       return res.status(401).json({ error: "Unauthorized user role" });
     }
-    console.log("loginJS token generated token =-=--= -=-==-=->>>>", token);
 
     // Set the JWT token in a cookie (with options for security)
     res.cookie("authToken", token, {
@@ -522,9 +588,8 @@ const LoginBlogger = async (req, res) => {
       sameSite: 'Lax', // Prevent CSRF issues
       maxAge: 86400000 // 1 day
   });
-console.log("res.cookie =-=-=-=->>>",res.cookie)
     // Return the token and success message
-    return res.status(200).json({ token });
+    return res.status(200).json({ token, redirect: HOME_PAGES[user.role_id] });
   } catch (error) {
     console.error("Error during login:", error);
     return res

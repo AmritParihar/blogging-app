@@ -1,27 +1,21 @@
 require("dotenv").config();
-const { Sequelize } = require("sequelize");
+const mongoose = require("mongoose");
 
-const DBConnection = new Sequelize(
-  process.env.DATABASE_NAME,
-  process.env.DATABASE_USERNAME,
-  process.env.DATABASE_PASSWORD,
-  {
-    host: process.env.DATABASE_HOST,
-    port: process.env.DATABASE_PORT,
-    dialect: 'mysql', // Must match Sequelize supported dialects
-    logging: false, // optional: to disable SQL logs in console
-  }
-);
+// Send "id" (string) in JSON responses, as the pages expect
+mongoose.set("toJSON", { virtuals: true, versionKey: false });
 
-// Test connection
 async function connectToDatabase() {
   try {
-    await DBConnection.authenticate();
+    const uri = process.env.MONGO_URI;
+    if (!uri || uri.includes("USERNAME:PASSWORD")) {
+      throw new Error("Set MONGO_URI in .env to your MongoDB Atlas connection string");
+    }
+    await mongoose.connect(uri);
     console.log("<<==-- Database connection successful --==>>");
   } catch (error) {
-    console.error("<<==-- Failed to connect to the database --==>>", error);
+    console.error("<<==-- Failed to connect to the database --==>>", error.message);
   }
 }
 connectToDatabase();
 
-module.exports = DBConnection;
+module.exports = mongoose;
