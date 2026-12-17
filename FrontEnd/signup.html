@@ -12,7 +12,8 @@
             background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.9));
         }
         .logo {
-            font-size: 3rem;
+            font-size: clamp(1.75rem, 8vw, 3rem);
+            white-space: nowrap;
             font-weight: bold;
             color: #facc15;
             display: flex;
@@ -24,14 +25,14 @@
         }
     </style>
 </head>
-<body class="bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen space-x-6 text-lg">
+<body class="bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen px-4 py-6 text-lg">
   <!-- Logo Section (Centered and Larger) -->
   <div class="logo mb-6 mt-1">
     <i class="fas fa-feather-alt text-yellow-400"></i>
     <span>Blogger's Paradise</span>
   </div>
 
-    <div class="bg-gray-800 p-4 rounded-lg shadow-lg w-full max-w-xs mt-7">
+    <div class="bg-gray-800 p-4 rounded-lg shadow-lg w-full max-w-sm mt-4">
         <h2 class="text-2xl font-bold text-center text-yellow-400 mb-4">SIGN-UP</h2>
         <div id="errorMessage" class="text-center text-red-500 mb-4 hidden"></div>
         <form id="registerForm" class="space-y-4">
@@ -72,7 +73,7 @@
             </div>
             <div class="flex items-center text-sm">
                 <input type="checkbox" id="terms" name="terms" required class="mr-2" />
-                <label for="terms" class="text-white text-xs">I agree to the <a href="./path/to/terms-and-conditions.pdf" target="_blank" class="text-yellow-400">Terms and Conditions</a>.</label>
+                <label for="terms" class="text-white text-xs">I agree to the <a href="./terms.html" target="_blank" class="text-yellow-400">Terms and Conditions</a>.</label>
             </div>
             <button type="submit" class="w-full bg-yellow-500 text-black font-bold py-2 rounded-lg hover:bg-yellow-600 transition-all text-sm">
                 <i class="fas fa-sign-in-alt"></i> Register
@@ -109,14 +110,14 @@
         // Initial fetch for states when the page loads
         async function fetchStates() {
             try {
-                const response = await fetch('http://localhost:3000/states');
+                const response = await fetch('/states');
                 const states = await response.json();
     
                 const stateSelect = document.getElementById('state');
                 stateSelect.innerHTML = '<option value="" disabled selected>Select State</option>';
                 states.forEach(state => {
                     const option = document.createElement('option');
-                    option.value = state.id;
+                    option.value = state.code;
                     option.textContent = state.state;
                     stateSelect.appendChild(option);
                 });
@@ -125,19 +126,24 @@
             }
         }
     
-        async function fetchCities(stateId) {
+        async function fetchCities(stateCode) {
+            const citySelect = document.getElementById('city');
+            citySelect.disabled = true;
+            citySelect.innerHTML = '<option value="" disabled selected>Loading cities...</option>';
             try {
-                const response = await fetch(`http://localhost:3000/cities/${stateId}`);
+                const response = await fetch(`/cities/${stateCode}`);
                 const cities = await response.json();
+                // Ignore this reply if another state was picked meanwhile
+                if (document.getElementById('state').value !== stateCode) return;
     
-                const citySelect = document.getElementById('city');
                 citySelect.innerHTML = '<option value="" disabled selected>Select City</option>';
                 cities.forEach(city => {
                     const option = document.createElement('option');
-                    option.value = city.id;
+                    option.value = city.code;
                     option.textContent = city.city;
                     citySelect.appendChild(option);
                 });
+                citySelect.disabled = false;
             } catch (error) {
                 console.error('Error fetching cities:', error);
             }
@@ -145,11 +151,10 @@
     
         // Event listener for state selection change
         document.getElementById('state').addEventListener('change', function () {
-            const stateId = this.value;
+            const stateCode = this.value;
             const citySelect = document.getElementById('city');
-            if (stateId) {
-                citySelect.disabled = false;
-                fetchCities(stateId);
+            if (stateCode) {
+                fetchCities(stateCode);
             } else {
                 citySelect.innerHTML = '<option value="" disabled selected>Select City</option>';
                 citySelect.disabled = true;
@@ -212,15 +217,15 @@
                 email: document.getElementById('email').value,
                 firstName: document.getElementById('firstName').value,
                 lastName: document.getElementById('lastName').value,
-                city: citySelect.options[citySelect.selectedIndex].text,
-                state: stateSelect.options[stateSelect.selectedIndex].text,
+                cityCode: citySelect.value,
+                stateCode: stateSelect.value,
                 zipCode: zipCode,
                 contact: contact,
                 termsAccepted: termsAccepted
             };
     
             try {
-                const response = await fetch('http://localhost:3000/BloggerRegi', {
+                const response = await fetch('/BloggerRegi', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -230,7 +235,8 @@
     
                 const result = await response.json();
                 if (response.status === 201) {
-                    window.location.href = './OTP.html';
+                    sessionStorage.setItem('otpEmail', formData.email);
+                        window.location.href = './OTP.html';
                 } else {
                     errorMessageElement.textContent = 'Error occurred: ' + result.error;
                     errorMessageElement.style.display = 'block';

@@ -1,70 +1,31 @@
-const { DataTypes } = require("sequelize");
-const DBConnection = require("../DatabaseConn");
-const User = require("./UserModel");
+const mongoose = require("../DatabaseConn");
 
-const UserDetails = DBConnection.define(
-  "userdetails",
+const userDetailsSchema = new mongoose.Schema(
   {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-    },
     userId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      references: { model: User, key: "id" },
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+      required: true,
+      unique: true,
     },
-    firstName: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    lastName: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    userName: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    city: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    state: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    zipCode: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    contact: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
+    firstName: { type: String, required: true },
+    lastName: { type: String, default: "" },
+    userName: { type: String, required: true },
+    city: { type: String, required: true },
+    state: { type: String, required: true },
+    stateCode: { type: String }, // matches code in the states collection
+    cityCode: { type: String }, // matches code in the city collection
+    zipCode: { type: String, required: true },
+    contact: { type: String, required: true },
   },
-  {
-    timestamps: false,
-    tableName: "userdetails",
-    hooks: {
-      // ✅ HOOK updated: beforeValidate instead of beforeSave
-      beforeValidate: (userDetails) => {
-        if (userDetails.firstName && userDetails.lastName) {
-          userDetails.userName = `${userDetails.firstName} ${userDetails.lastName}`;
-        }
-      },
-    },
-  }
+  { collection: "userdetails" }
 );
 
-// ✅ Define associations
-User.hasOne(UserDetails, {
-  foreignKey: "userId",
-  as: "details",
-  onDelete: "CASCADE",
-  hooks: true,
+// Keep userName in step with the first and last name
+userDetailsSchema.pre("validate", function () {
+  if (this.firstName) {
+    this.userName = `${this.firstName} ${this.lastName || ""}`.trim();
+  }
 });
-UserDetails.belongsTo(User, { foreignKey: "userId", as: "user" });
 
-module.exports = UserDetails;
+module.exports = mongoose.model("userdetails", userDetailsSchema);

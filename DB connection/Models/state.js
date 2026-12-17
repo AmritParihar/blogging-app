@@ -1,24 +1,11 @@
-const { DataTypes } = require('sequelize');
-const DBConnection = require('../DatabaseConn');
+const mongoose = require("../DatabaseConn");
 
-const State = DBConnection.define('state', {
-    id: {
-        type: DataTypes.INTEGER,
-        autoIncrement: true,
-        primaryKey: true,
-    },
-    state: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        unique: true,
-    },
-    code: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        unique: true,
-    },
-}, {
-    timestamps: true,
-});
+const stateSchema = new mongoose.Schema(
+  {
+    state: { type: String, required: true, unique: true },
+    code: { type: String, required: true, unique: true },
+  },
+  { timestamps: true, collection: "states" }
+);
 
-module.exports = State;
+module.exports = mongoose.model("state", stateSchema);

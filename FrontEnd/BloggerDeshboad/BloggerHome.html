@@ -8,11 +8,11 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/js/all.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.1/dist/js.cookie.min.js"></script>
 </head>
-<body class="bg-cover bg-center bg-fixed font-sans" style="background-image: url('../BloggerImage/BloggerBackgound.JPG');">
+<body class="bg-cover bg-center bg-fixed font-sans" style="background-image: url('../Image/Backgound.jpg');">
     <!-- Navbar -->
-    <nav class="bg-black bg-opacity-80 text-white py-4 px-6 flex justify-between items-center fixed w-full top-0 z-50 shadow-lg transition duration-300 ease-in-out hover:bg-opacity-90">
-        <h1 class="text-3xl font-bold flex items-center"><i class="fas fa-pen-nib mr-2"></i>Blogger's Paradise</h1>
-        <ul class="flex space-x-6 text-lg">
+    <nav class="bg-black bg-opacity-80 text-white py-4 px-4 xl:px-6 flex justify-between items-center fixed w-full top-0 z-50 shadow-lg transition duration-300 ease-in-out hover:bg-opacity-90">
+        <h1 class="text-xl sm:text-2xl xl:text-3xl font-bold flex items-center whitespace-nowrap"><i class="fas fa-pen-nib mr-2"></i>Blogger's Paradise</h1>
+        <ul id="navMenu" class="hidden absolute top-full left-0 w-full bg-black px-6 py-4 space-y-4 text-lg lg:flex lg:static lg:w-auto lg:bg-transparent lg:p-0 lg:space-y-0 lg:space-x-4 lg:text-base xl:space-x-6 xl:text-lg">
             <li><a href="./BloggerHome.html" class="hover:text-orange-500 transition"><i class="fas fa-home mr-1"></i>Home</a></li>
             <li><a href="./BloggerCreatePost.html" class="hover:text-orange-500 transition"><i class="fas fa-edit mr-1"></i>Create Post</a></li>
             <li><a href="./BloggerMyPost.html" class="hover:text-orange-500 transition"><i class="fas fa-file-alt mr-1"></i>My Posts</a></li>
@@ -21,16 +21,12 @@
             <li><a href="./ExploreAllPost.html" class="hover:text-orange-500 transition"><i class="fas fa-globe mr-1"></i>Explore</a></li>
      
         </ul>
-        <div class="relative flex items-center space-x-6">
-            <!-- Bell Icon for Notifications -->
-            <i class="fas fa-bell text-2xl cursor-pointer relative" onclick="toggleNotificationPopup()">
-                <!-- Notification Count Badge -->
-                <span id="notificationCount" class="absolute top-0 right-0 text-xs bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center">5</span>
-            </i>
+        <div class="relative flex items-center space-x-5">
             
+            <button type="button" class="lg:hidden text-2xl" aria-label="Menu" aria-controls="navMenu" aria-expanded="false" onclick="this.setAttribute('aria-expanded', !document.getElementById('navMenu').classList.toggle('hidden'))"><i class="fas fa-bars"></i></button>
             <!-- Profile Icon and Popup -->
             <i class="fas fa-user text-2xl cursor-pointer" onclick="toggleProfilePopup()"></i>
-            <div id="profilePopup" class="hidden absolute bg-white shadow-md p-4 rounded w-40 right-0 mt-60">
+            <div id="profilePopup" class="hidden absolute bg-white shadow-md p-4 rounded w-40 right-0 top-full mt-4">
                 <a href="./BloggerProfile.html" class="block py-2 text-gray-800 hover:bg-orange-500 hover:text-white"><i class="fas fa-user-circle mr-2"></i>View Profile</a>
                 <a href="./BloggerSetting.html" class="block py-2 text-gray-800 hover:bg-orange-500 hover:text-white"><i class="fas fa-cog mr-2"></i>Settings</a>
                 <a href="./Bloggerlogout.html" class="block py-2 text-gray-800 hover:bg-orange-500 hover:text-white"><i class="fas fa-sign-out-alt mr-2"></i>Logout</a>
@@ -38,60 +34,33 @@
         </div>
     </nav>
 
-    <!-- Notification Popup -->
-    <div id="notificationPopup" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-40">
-        <div class="bg-white p-6 rounded-lg shadow-lg w-80">
-            <h2 class="text-xl font-semibold mb-4">Notifications</h2>
-            <ul class="space-y-4" id="notificationList">
-                <li class="border-b pb-2">New comment on your post</li>
-                <li class="border-b pb-2">Your post was shared by a user</li>
-                <li class="border-b pb-2">You have a new follower</li>
-                <li class="border-b pb-2">Someone liked your post</li>
-                <li class="border-b pb-2">Your post has been approved</li>
-                <li class="border-b pb-2">New message from a user</li>
-            </ul>
-            <button class="mt-4 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-4 rounded-lg" onclick="toggleNotificationPopup()">Close</button>
-        </div>
-    </div>
-
     <!-- Hero Section -->
     <section class="h-screen flex flex-col items-center justify-center text-white text-center bg-black bg-opacity-70 px-6">
-        <h1 class="text-6xl font-extrabold animate-fadeIn mb-4"><i class="fas fa-blog mr-2"></i>Welcome to Blogger's Paradise</h1>
+        <h1 class="text-3xl md:text-4xl md:text-6xl font-extrabold animate-fadeIn mb-4"><i class="fas fa-blog mr-2"></i>Welcome to Blogger's Paradise</h1>
         <p class="text-lg max-w-2xl">Share your thoughts, express your ideas, and connect with a community of passionate bloggers.</p>
-        <a href="#" class="mt-6 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-lg text-lg">Start Writing</a>
+        <a href="./BloggerCreatePost.html" class="mt-6 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-lg text-lg">Start Writing</a>
     </section>
 
     <!-- Dashboard Stats -->
     <section class="container mx-auto p-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
         <div class="bg-white p-6 rounded-lg shadow-lg hover:scale-105 transition">
-            <h3 class="text-3xl font-bold" id="totalPosts"><i class="fas fa-file-alt mr-2"></i>0</h3>
-            <p class="text-gray-600">Total Posts</p>
+            <h3 class="text-3xl font-bold"><i class="fas fa-file-alt mr-2"></i><span id="totalPosts">0</span></h3>
+            <p class="text-gray-600">My Posts</p>
         </div>
         <div class="bg-white p-6 rounded-lg shadow-lg hover:scale-105 transition">
-            <h3 class="text-3xl font-bold" id="totalComments"><i class="fas fa-comments mr-2"></i>0</h3>
-            <p class="text-gray-600">Total Comments</p>
+            <h3 class="text-3xl font-bold"><i class="fas fa-globe mr-2"></i><span id="publicPosts">0</span></h3>
+            <p class="text-gray-600">Public Posts</p>
         </div>
         <div class="bg-white p-6 rounded-lg shadow-lg hover:scale-105 transition">
-            <h3 class="text-3xl font-bold" id="totalViews"><i class="fas fa-eye mr-2"></i>0</h3>
-            <p class="text-gray-600">Total Views</p>
+            <h3 class="text-3xl font-bold"><i class="fas fa-heart mr-2"></i><span id="likesReceived">0</span></h3>
+            <p class="text-gray-600">Likes Received</p>
         </div>
     </section>
 
     <!-- Recent Posts -->
     <section class="container mx-auto p-6 bg-white rounded-lg shadow-lg">
         <h2 class="text-2xl font-semibold mb-4">Recent Posts</h2>
-        <div class="flex items-center space-x-6 border-b pb-4">
-            <img src="post-image.jpg" alt="Post Image" class="w-32 h-20 object-cover rounded-lg">
-            <div>
-                <h3 class="text-xl font-semibold">Post Title</h3>
-                <p class="text-gray-600">Post description...</p>
-                <div class="flex space-x-4 mt-2">
-                    <i class="fas fa-heart cursor-pointer text-gray-600 hover:text-orange-500" onclick="increaseLikes(this)"> 0</i>
-                    <i class="fas fa-comment cursor-pointer text-gray-600 hover:text-orange-500" onclick="toggleCommentBox(this)"></i>
-                    <i class="fas fa-share cursor-pointer text-gray-600 hover:text-orange-500" onclick="toggleShareOptions(this)"></i>
-                </div>
-            </div>
-        </div>
+        <div id="recentPosts" class="space-y-4"><p class="text-gray-600">Loading...</p></div>
     </section>
 
     <!-- Footer -->
@@ -105,29 +74,36 @@
         </div>
     </footer>
 
+    <script src="/common.js"></script>
     <script>
-        let totalNotifications = 6; // The total number of notifications
-
-        // Function to update notification count
-        function updateNotificationCount() {
-            document.getElementById('notificationCount').textContent = totalNotifications;
-        }
-
-        // Toggle Profile Popup
         function toggleProfilePopup() {
             document.getElementById('profilePopup').classList.toggle('hidden');
         }
 
-        // Toggle Notification Popup
-        function toggleNotificationPopup() {
-            document.getElementById('notificationPopup').classList.toggle('hidden');
-            // Reset notification count to 0 when popup is opened
-            totalNotifications = 0;
-            updateNotificationCount();
+        async function loadHome() {
+            const list = document.getElementById('recentPosts');
+            try {
+                const [stats, recent] = await Promise.all([
+                    api('/Blogger/stats'),
+                    api('/Blogger/explore?limit=3'),
+                ]);
+                for (const key of ['totalPosts', 'publicPosts', 'likesReceived']) {
+                    document.getElementById(key).textContent = stats[key];
+                }
+                list.innerHTML = recent.data.map((post) => `
+                    <a href="./ExploreAllPost.html" class="flex items-center space-x-4 md:space-x-6 border-b pb-4">
+                        <img src="${escapeHtml(post.image)}" alt="Post Image" class="w-24 h-16 md:w-32 md:h-20 shrink-0 object-cover rounded-lg">
+                        <div class="min-w-0 break-words">
+                            <h3 class="text-xl font-semibold">${escapeHtml(post.post_title)}</h3>
+                            <p class="text-gray-600">By ${escapeHtml(post.author)} on ${formatDate(post.createdAt)}</p>
+                        </div>
+                    </a>`).join('') || '<p class="text-gray-600">No posts yet. Be the first to write one!</p>';
+            } catch (error) {
+                list.textContent = error.message;
+            }
         }
 
-        // Initialize the notification count
-        updateNotificationCount();
+        loadHome();
     </script>
 </body>
 </html>

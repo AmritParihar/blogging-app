@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const router = require("./router/route");
+const { guardPages } = require("./Authentication/Auth");
 const path = require("path");
 const adminRouter = require("./router/adminRoute.js");
 const bloggerRouter = require("./router/bloggerRoute.js")
@@ -28,18 +29,14 @@ app.use("/Admin",adminRouter);
 app.use(bloggerRouter)
 
 
-// Catching errors globally
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).send({ error: "Something went wrong!" });
-});
-
 // // Catching errors globally
 // app.use(( req, res, next) => {
 //   // console.error(err.stack);
 //   res.status(500).send({ error: "Route not found!" });
 // });
 
+// Dashboard pages open only for the matching role
+app.use(guardPages);
 app.use(express.static(path.join(__dirname, "FrontEnd")));
 
 
@@ -48,7 +45,19 @@ app.get("/", (req, res) => {
 });
 
 
-const PORT = process.env.PORT || 3000;
+// Catching errors globally
+app.use((err, req, res, next) => {
+  // Mistakes in the request: wrong file type, file too large, invalid JSON
+  const status = err.code === "LIMIT_FILE_SIZE" ? 413 : err.status;
+  if (status >= 400 && status < 500) {
+    const message = status === 413 ? "File is too large (5 MB maximum)" : err.message;
+    return res.status(status).json({ message, error: message });
+  }
+  console.error(err.stack);
+  res.status(500).json({ message: "Something went wrong!", error: "Something went wrong!" });
+});
+
+const PORT = process.env.PORT || 4000;
 const SERVER = process.env.SERVER ;
 
 // Start server

@@ -1,43 +1,21 @@
-const { DataTypes } = require("sequelize");
-const DBConnection = require('../DatabaseConn');
-const BloggerCreatePost = require("./BloggerCreatePostModel");
-const User = require("./UserModel");
+const mongoose = require("../DatabaseConn");
 
-const Like = DBConnection.define(
-  "like",
+const likeSchema = new mongoose.Schema(
   {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-    },
     userId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      references: { model: User, key: "id" },
-      onUpdate: "CASCADE",
-      onDelete: "CASCADE",
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+      required: true,
+      index: true,
     },
     postId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      references: { model: BloggerCreatePost, key: "id" },
-      onUpdate: "CASCADE",
-      onDelete: "CASCADE",
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "bloggercreatepost",
+      required: true,
+      index: true,
     },
   },
-  {
-    timestamps: true,
-    tableName: "like",
-  }
+  { timestamps: true, collection: "like" }
 );
 
-// Associations
-Like.belongsTo(BloggerCreatePost, { foreignKey: "postId", as: "likedPost" });
-BloggerCreatePost.hasMany(Like, { foreignKey: "postId", as: "likes" });
-
-Like.belongsTo(User, { foreignKey: "userId", as: "likedByUser" });
-User.hasMany(Like, { foreignKey: "userId", as: "userLikes" });
-
-module.exports = Like;
-    
+module.exports = mongoose.model("like", likeSchema);

@@ -10,11 +10,11 @@
 <body class="bg-gray-900 text-white flex flex-col min-h-screen">
     <header class="bg-gray-800 p-5 text-center text-xl font-bold">
         <h1><i class="fas fa-user-shield"></i>LOGOUT</h1>
-        <nav class="mt-3 flex justify-center space-x-5">
+        <nav class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-base md:text-xl">
             <a href="./AdminDesh.html" class="hover:text-blue-400 transition"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
             <a href="./AdminManageBlogger.html" class="hover:text-blue-400 transition"><i class="fas fa-users"></i> Manage Bloggers</a>
             <a href="./AdminManagePosts.html" class="hover:text-blue-400 transition"><i class="fas fa-edit"></i> Manage Posts</a>
-            <a href="./Adminlogout.html" class="hover:text-red-400 transition"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            <a href="./AdminLogout.html" class="hover:text-red-400 transition"><i class="fas fa-sign-out-alt"></i> Logout</a>
         </nav>
     </header>
     
@@ -23,7 +23,7 @@
         <div class="bg-gray-800 p-8 rounded-lg shadow-lg text-center w-96">
             <h1 class="text-2xl font-bold mb-4">You have been logged out</h1>
             <p class="mb-6">Thank you for visiting Admin Deshboard. We hope to see you again soon.</p>
-            <a href="../login.html" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition" onclick="logoutUser()">Back to Login</a>
+            <a href="../login.html" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition" onclick="event.preventDefault(); logoutUser()">Back to Login</a>
         </div>
     </section>
 
@@ -37,7 +37,7 @@
                     return;
                 }
 
-                const response = await fetch('http://localhost:3000/Admin/logoutAdmin', {
+                const response = await fetch('/Admin/logoutAdmin', {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${authToken}`,

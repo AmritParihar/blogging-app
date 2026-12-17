@@ -11,17 +11,17 @@
 <body class="bg-gray-100 font-sans">
     <!-- Navbar -->
     <nav class="bg-black text-white py-4 px-6 flex justify-between items-center fixed w-full top-0 z-50 shadow-lg">
-        <h1 class="text-3xl font-bold flex items-center">
+        <h1 class="text-xl md:text-3xl font-bold flex items-center">
             <i class="fas fa-pen-nib mr-2"></i>Blogger's Paradise
         </h1>
-        <a href="./BloggerMyPost.html" class="text-lg hover:text-orange-500 transition">
-            <i class="fas fa-arrow-left mr-1"></i> Back to My Posts
+        <a href="./BloggerMyPost.html" class="text-sm md:text-lg whitespace-nowrap hover:text-orange-500 transition">
+            <i class="fas fa-arrow-left mr-1"></i> <span class="hidden sm:inline">Back to </span>My Posts
         </a>
     </nav>
 
     <!-- Edit Post Form -->
     <section class="container mx-auto pt-24 p-6">
-        <h2 class="text-4xl font-bold text-gray-800 mb-6 text-center">Edit Post</h2>
+        <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-6 text-center">Edit Post</h2>
         <form id="editPostForm" class="bg-white p-6 rounded-lg shadow-md max-w-2xl mx-auto">
             <label class="block mb-2 font-semibold">Title</label>
             <input type="text" id="postTitle" class="w-full p-2 border rounded mb-4" required>
@@ -47,7 +47,16 @@
     <!-- JavaScript -->
     <script>
         const postId = new URLSearchParams(window.location.search).get("post_id"); // Get correct post ID
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        }
+
         const authToken = getCookie('authToken');
+        if (!authToken) {
+            window.location.href = '../login.html';
+        }
 
         // Fetch existing post details
         async function fetchPost() {
@@ -59,7 +68,7 @@
             console.log("Fetching post ID:", postId); 
 
             try {
-                const response = await fetch(`http://localhost:3000/Blogger/getPostById/${postId}`, {
+                const response = await fetch(`/Blogger/getPostById/${postId}`, {
                     headers: { "Authorization": `Bearer ${authToken}` }
                 });
 
@@ -101,7 +110,7 @@
             if (imageFile) formData.append("image", imageFile);
 
             try {
-                const response = await fetch(`http://localhost:3000/BloggerPostEdit/${postId}`, {
+                const response = await fetch(`/BloggerPostEdit/${postId}`, {
                     method: "POST",
                     headers: { "Authorization": `Bearer ${authToken}` }, // Send auth token
                     body: formData,
